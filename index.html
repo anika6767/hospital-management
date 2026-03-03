@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthSync - Platform Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .gradient-text { background: linear-gradient(90deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-fill-color: transparent; }
+        .page-container { display: none; width: 100%; }
+        .fullscreen-center { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .chat-bubble { max-width: 80%; }
+        .chat-bubble-user { background-color: #3b82f6; color: white; }
+        .chat-bubble-ai { background-color: #e2e8f0; color: #1e293b; }
+        .blinking-cursor { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <main id="main-content" class="container mx-auto p-4 md:p-8">
+        
+        <!-- PAGE 1: ROLE SELECTION -->
+        <div id="role-selection-page" class="page-container fullscreen-center">
+            <h1 class="text-4xl md:text-5xl font-extrabold gradient-text mb-4">Welcome to HealthSync</h1>
+            <p class="text-slate-600 text-lg mb-12">The future of healthcare management.</p>
+            <div class="grid md:grid-cols-2 gap-8 w-full max-w-4xl">
+                <div onclick="showPage('patient-login-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:scale-105 transition-transform">
+                    <h2 class="text-3xl font-bold mb-2 text-center">Patient Login</h2>
+                </div>
+                <div onclick="showPage('doctor-staff-mode-selection-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:scale-105 transition-transform">
+                    <h2 class="text-3xl font-bold mb-2 text-center">Doctor / Staff Login</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- PATIENT FLOW -->
+        <div id="patient-login-page" class="page-container fullscreen-center">
+            <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border">
+                <button onclick="showPage('role-selection-page')" class="text-slate-500 mb-6">&larr; Back</button>
+                <h2 class="text-3xl font-bold text-center mb-2 gradient-text">Patient Login</h2>
+                <div class="space-y-4 mt-8">
+                    <input id="patient-name-input" type="text" placeholder="Your Name" class="w-full p-3 border rounded-lg">
+                    <input id="patient-phone-input" type="tel" placeholder="Phone Number" class="w-full p-3 border rounded-lg">
+                    <button onclick="loginPatient()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg hover:bg-blue-600">Send Demo OTP & Login</button>
+                    <p id="otp-message" class="text-center text-sm text-green-600"></p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="patient-dashboard-page" class="page-container">
+            <header class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold gradient-text">Patient Dashboard</h1>
+                <button onclick="logout()" class="bg-slate-200 font-semibold px-4 py-2 rounded-lg">Logout</button>
+            </header>
+            <div class="grid lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-8">
+                    <!-- APPOINTMENT STATUS -->
+                    <div class="bg-white p-6 rounded-2xl shadow-xl border">
+                        <h3 class="text-2xl font-bold mb-4">My Appointment Status</h3>
+                        <div id="appointment-status-view" class="text-center p-8 text-slate-500">
+                             <p>You have no online appointments.</p>
+                        </div>
+                    </div>
+                    <!-- BOOK APPOINTMENT -->
+                    <div class="bg-white p-6 rounded-2xl shadow-xl border">
+                        <h3 class="text-2xl font-bold mb-4">Book a New Appointment</h3>
+                        <div class="space-y-4">
+                            <select id="appt-hospital-select" class="w-full p-3 border rounded-lg"></select>
+                            <select id="appt-dept-select" class="w-full p-3 border rounded-lg" disabled></select>
+                            <select id="appt-doctor-select" class="w-full p-3 border rounded-lg" disabled></select>
+                        </div>
+                        <div id="patient-details-form" class="mt-6 space-y-4 hidden">
+                            <input id="appt-name" type="text" placeholder="Full Name" class="w-full p-3 border rounded-lg">
+                            <div class="grid grid-cols-2 gap-4">
+                                <input id="appt-age" type="number" placeholder="Age" class="w-full p-3 border rounded-lg">
+                                <select id="appt-gender" class="w-full p-3 border rounded-lg"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+                            </div>
+                            <input id="appt-phone" type="tel" placeholder="Phone Number" class="w-full p-3 border rounded-lg">
+                            <input id="appt-address" type="text" placeholder="Address" class="w-full p-3 border rounded-lg">
+                            <button onclick="submitAppointment()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg hover:bg-blue-600">Confirm Booking</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- UNCLE CHEMIST -->
+                <div class="bg-white p-6 rounded-2xl shadow-xl border flex flex-col">
+                    <h3 class="text-2xl font-bold mb-4">Uncle Chemist AI</h3>
+                    <div id="chat-window" class="flex-grow bg-slate-100 rounded-lg p-4 space-y-4 overflow-y-auto h-80">
+                        <div class="chat-bubble chat-bubble-ai self-start rounded-lg p-3">Hello! I'm Uncle Chemist. Ask me about your prescriptions or general wellness.</div>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <input id="chat-input" type="text" placeholder="Type your message..." class="flex-grow p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-400">
+                        <button onclick="sendChatMessage()" class="bg-indigo-500 text-white font-bold p-3 rounded-lg shadow-md hover:bg-indigo-600 transition">Send</button>
+                    </div>
+                    <a href="https://www.apollopharmacy.in/" target="_blank" class="text-center mt-4 p-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600">Visit Apollo Pharmacy</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- DOCTOR/STAFF FLOW -->
+        <div id="doctor-staff-mode-selection-page" class="page-container fullscreen-center">
+            <button onclick="showPage('role-selection-page')" class="text-slate-500 mb-6 absolute top-8 left-8">&larr; Back</button>
+            <h1 class="text-2xl font-bold mb-6">Select Your Practice Mode</h1>
+            <div class="grid md:grid-cols-2 gap-8 w-full max-w-4xl">
+                <div onclick="showPage('clinical-login-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:border-blue-400">
+                    <h2 class="text-2xl font-bold text-center">Clinical Mode</h2>
+                </div>
+                <div onclick="showPage('hospital-role-selection-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:border-indigo-400">
+                    <h2 class="text-2xl font-bold text-center">Hospital Mode</h2>
+                </div>
+            </div>
+        </div>
+
+        <div id="clinical-login-page" class="page-container fullscreen-center">
+             <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border">
+                <button onclick="showPage('doctor-staff-mode-selection-page')" class="text-slate-500 mb-6">&larr; Back</button>
+                <h2 class="text-2xl font-bold text-center mb-4">Clinical Login</h2>
+                <select id="clinical-hospital-select" class="w-full p-3 border rounded-lg mb-4"></select>
+                <input id="clinical-password" type="password" placeholder="Password" class="w-full p-3 border rounded-lg mb-4">
+                <button onclick="loginClinical()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg">Login</button>
+            </div>
+        </div>
+
+        <div id="clinical-dashboard-page" class="page-container">
+            <header class="flex justify-between items-center mb-8">
+                <h1 id="clinical-dashboard-title" class="text-3xl font-bold gradient-text">Clinical Dashboard</h1>
+                <button onclick="logout()" class="bg-slate-200 font-semibold px-4 py-2 rounded-lg">Logout</button>
+            </header>
+            <div class="bg-white p-6 rounded-2xl shadow-xl border mb-8">
+                <h3 class="text-xl font-bold mb-2">Live Token Control</h3>
+                <div class="flex items-center gap-4">
+                    <p class="text-lg">Current Token Running: <strong id="clinical-current-token" class="text-blue-600">--</strong></p>
+                    <input id="clinical-new-token" type="number" class="p-2 border rounded-lg w-24" placeholder="New #">
+                    <button onclick="updateTokenNumber()" class="bg-green-500 text-white font-semibold px-4 py-2 rounded-lg">Update</button>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-xl border mb-8">
+                 <h3 class="text-xl font-bold mb-4">Today's Appointments</h3>
+                 <div class="overflow-x-auto"><table class="w-full text-left"><thead class="border-b"><tr><th>Token</th><th>Patient</th><th>Status</th><th>Type</th><th>Actions</th></tr></thead><tbody id="clinical-patient-list"></tbody></table></div>
+            </div>
+            <div id="offline-booking-form-container" class="bg-white p-6 rounded-2xl shadow-xl border"></div>
+        </div>
+        
+        <div id="hospital-role-selection-page" class="page-container fullscreen-center">
+             <button onclick="showPage('doctor-staff-mode-selection-page')" class="text-slate-500 mb-6 absolute top-8 left-8">&larr; Back</button>
+             <h1 class="text-2xl font-bold mb-6">Select Your Role</h1>
+             <div class="grid md:grid-cols-2 gap-8 w-full max-w-4xl">
+                 <div onclick="showPage('staff-login-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:border-blue-400"><h2 class="text-2xl font-bold text-center">Staff</h2></div>
+                 <div onclick="showPage('doctor-login-page')" class="bg-white p-8 rounded-2xl shadow-xl border cursor-pointer hover:border-indigo-400"><h2 class="text-2xl font-bold text-center">Doctor</h2></div>
+             </div>
+        </div>
+
+        <div id="staff-login-page" class="page-container fullscreen-center">
+             <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border">
+                <button onclick="showPage('hospital-role-selection-page')" class="text-slate-500 mb-6">&larr; Back</button>
+                <h2 class="text-2xl font-bold text-center mb-4">Staff Login</h2>
+                <select id="staff-hospital-select" class="w-full p-3 border rounded-lg mb-4"></select>
+                <select id="staff-name-select" class="w-full p-3 border rounded-lg mb-4" disabled></select>
+                <input id="staff-password" type="password" placeholder="Password" class="w-full p-3 border rounded-lg mb-4">
+                <button onclick="loginStaff()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg">Login</button>
+            </div>
+        </div>
+
+        <div id="staff-dashboard-page" class="page-container">
+             <header class="flex justify-between items-center mb-8">
+                <h1 id="staff-dashboard-title" class="text-3xl font-bold gradient-text">Staff Dashboard</h1>
+                <button onclick="logout()" class="bg-slate-200 font-semibold px-4 py-2 rounded-lg">Logout</button>
+            </header>
+            <div id="staff-offline-booking-container" class="bg-white p-6 rounded-2xl shadow-xl border"></div>
+        </div>
+
+        <div id="doctor-login-page" class="page-container fullscreen-center">
+             <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border">
+                <button onclick="showPage('hospital-role-selection-page')" class="text-slate-500 mb-6">&larr; Back</button>
+                <h2 class="text-2xl font-bold text-center mb-4">Doctor Login</h2>
+                <select id="doctor-hospital-select" class="w-full p-3 border rounded-lg mb-4"></select>
+                <select id="doctor-doctor-select" class="w-full p-3 border rounded-lg mb-4" disabled></select>
+                <input id="doctor-password" type="password" placeholder="Password" class="w-full p-3 border rounded-lg mb-4">
+                <button onclick="loginDoctor()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg">Login</button>
+            </div>
+        </div>
+
+         <div id="doctor-dashboard-page" class="page-container">
+            <header class="flex justify-between items-center mb-8">
+                <h1 id="doctor-dashboard-title" class="text-3xl font-bold gradient-text">Doctor Dashboard</h1>
+                <button onclick="logout()" class="bg-slate-200 font-semibold px-4 py-2 rounded-lg">Logout</button>
+            </header>
+            <div class="bg-white p-6 rounded-2xl shadow-xl border mb-8">
+                 <h3 class="text-xl font-bold mb-2">Live Token Control</h3>
+                 <div class="flex items-center gap-4">
+                     <p class="text-lg">Current Token Running: <strong id="doctor-current-token" class="text-blue-600">--</strong></p>
+                     <input id="doctor-new-token" type="number" class="p-2 border rounded-lg w-24" placeholder="New #">
+                     <button onclick="updateTokenNumber()" class="bg-green-500 text-white font-semibold px-4 py-2 rounded-lg">Update</button>
+                 </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-xl border">
+                 <h3 class="text-xl font-bold mb-4">My Appointments</h3>
+                 <div class="overflow-x-auto"><table class="w-full text-left"><thead class="border-b"><tr><th>Token</th><th>Patient</th><th>Status</th><th>Type</th><th>Actions</th></tr></thead><tbody id="doctor-patient-list"></tbody></table></div>
+            </div>
+        </div>
+
+    </main>
+    
+    <script>
+        // --- INBUILT DATABASE ---
+        const hospitalData = {
+            "hospitals": [
+                { "id": "hosp_healing_touch", "name": "Healing Touch Hospital", "type": "Hospital" },
+                { "id": "hosp_sunrise", "name": "Sunrise Multispeciality Center", "type": "Hospital" },
+                { "id": "hosp_green_valley", "name": "Green Valley Hospital", "type": "Hospital" },
+                { "id": "hosp_lifeline", "name": "Lifeline Medical Institute", "type": "Hospital" },
+                { "id": "hosp_harmony", "name": "Harmony Health Hub", "type": "Hospital" },
+                { "id": "clinic_carepoint", "name": "CarePoint Clinic", "type": "Clinical" },
+                { "id": "hosp_nova", "name": "Nova Wellness Hospital", "type": "Hospital" },
+                { "id": "hosp_bluecross", "name": "BlueCross Medical Center", "type": "Hospital" },
+                { "id": "hosp_truhealth", "name": "TruHealth Hospital", "type": "Hospital" },
+                { "id": "clinic_smilecare", "name": "SmileCare Clinic", "type": "Clinical" }
+            ],
+            "departments": {
+                "hosp_healing_touch": [{ "id": "cardio", "name": "Cardiology" }, { "id": "peds", "name": "Pediatrics" }, { "id": "ortho", "name": "Orthopedics" }, {"id": "genmed", "name": "General Medicine"}],
+                "hosp_sunrise": [{ "id": "neuro", "name": "Neurology" }, { "id": "gyno", "name": "Gynecology" }, { "id": "derma", "name": "Dermatology" }, {"id": "genmed", "name": "General Medicine"}],
+                "hosp_green_valley": [{ "id": "ent", "name": "ENT" }, { "id": "peds", "name": "Pediatrics" }, { "id": "radio", "name": "Radiology" }],
+                "hosp_lifeline": [{ "id": "onco", "name": "Oncology" }, { "id": "cardio", "name": "Cardiology" }, { "id": "genmed", "name": "General Medicine" }, {"id": "neuro", "name": "Neurology"}],
+                "hosp_harmony": [{ "id": "gastro", "name": "Gastroenterology" }, { "id": "derma", "name": "Dermatology" }, {"id": "genmed", "name": "General Medicine"}],
+                "clinic_carepoint": [{ "id": "genmed", "name": "General Medicine" }],
+                "hosp_nova": [{ "id": "ortho", "name": "Orthopedics" }, { "id": "peds", "name": "Pediatrics" }, { "id": "gyno", "name": "Gynecology" }],
+                "hosp_bluecross": [{ "id": "cardio", "name": "Cardiology" }, { "id": "ent", "name": "ENT" }, { "id": "genmed", "name": "General Medicine" }, {"id": "derma", "name": "Dermatology"}],
+                "hosp_truhealth": [{ "id": "peds", "name": "Pediatrics" }, { "id": "radio", "name": "Radiology" }, { "id": "psych", "name": "Psychiatry" }],
+                "clinic_smilecare": [{ "id": "genmed", "name": "General Medicine" }]
+            },
+            "doctors": [
+                { "id": "dr_rohan_mehta", "name": "Dr. Rohan Mehta", "hospitalId": "hosp_healing_touch", "deptId": "cardio" },
+                { "id": "dr_aditi_sharma", "name": "Dr. Aditi Sharma", "hospitalId": "hosp_healing_touch", "deptId": "peds" },
+                { "id": "dr_kunal_verma", "name": "Dr. Kunal Verma", "hospitalId": "hosp_healing_touch", "deptId": "ortho" },
+                { "id": "dr_priya_desai", "name": "Dr. Priya Desai", "hospitalId": "hosp_healing_touch", "deptId": "genmed" },
+                { "id": "dr_neha_kapoor", "name": "Dr. Neha Kapoor", "hospitalId": "hosp_sunrise", "deptId": "neuro" },
+                { "id": "dr_arjun_sethi", "name": "Dr. Arjun Sethi", "hospitalId": "hosp_sunrise", "deptId": "gyno" },
+                { "id": "dr_kavya_menon", "name": "Dr. Kavya Menon", "hospitalId": "hosp_sunrise", "deptId": "derma" },
+                { "id": "dr_rahul_bansal", "name": "Dr. Rahul Bansal", "hospitalId": "hosp_sunrise", "deptId": "genmed" },
+                { "id": "dr_shreya_iyer", "name": "Dr. Shreya Iyer", "hospitalId": "hosp_green_valley", "deptId": "ent" },
+                { "id": "dr_manish_rao", "name": "Dr. Manish Rao", "hospitalId": "hosp_green_valley", "deptId": "peds" },
+                { "id": "dr_alok_sharma", "name": "Dr. Alok Sharma", "hospitalId": "hosp_green_valley", "deptId": "radio" },
+                { "id": "dr_sneha_reddy", "name": "Dr. Sneha Reddy", "hospitalId": "hosp_lifeline", "deptId": "onco" },
+                { "id": "dr_rakesh_malhotra", "name": "Dr. Rakesh Malhotra", "hospitalId": "hosp_lifeline", "deptId": "cardio" },
+                { "id": "dr_sanjay_khanna", "name": "Dr. Sanjay Khanna", "hospitalId": "hosp_lifeline", "deptId": "genmed" },
+                { "id": "dr_isha_arora", "name": "Dr. Isha Arora", "hospitalId": "hosp_lifeline", "deptId": "neuro" },
+                { "id": "dr_nikhil_sharma", "name": "Dr. Nikhil Sharma", "hospitalId": "hosp_harmony", "deptId": "gastro" },
+                { "id": "dr_swati_joshi", "name": "Dr. Swati Joshi", "hospitalId": "hosp_harmony", "deptId": "derma" },
+                { "id": "dr_deepak_roy", "name": "Dr. Deepak Roy", "hospitalId": "hosp_harmony", "deptId": "genmed" },
+                { "id": "dr_meera_patel", "name": "Dr. Meera Patel", "hospitalId": "clinic_carepoint", "deptId": "genmed" },
+                { "id": "dr_rajat_singh", "name": "Dr. Rajat Singh", "hospitalId": "hosp_nova", "deptId": "ortho" },
+                { "id": "dr_tanya_mehra", "name": "Dr. Tanya Mehra", "hospitalId": "hosp_nova", "deptId": "peds" },
+                { "id": "dr_shalini_pandey", "name": "Dr. Shalini Pandey", "hospitalId": "hosp_nova", "deptId": "gyno" },
+                { "id": "dr_kiran_nair", "name": "Dr. Kiran Nair", "hospitalId": "hosp_bluecross", "deptId": "cardio" },
+                { "id": "dr_varun_saxena", "name": "Dr. Varun Saxena", "hospitalId": "hosp_bluecross", "deptId": "ent" },
+                { "id": "dr_snehal_gupta", "name": "Dr. Snehal Gupta", "hospitalId": "hosp_bluecross", "deptId": "genmed" },
+                { "id": "dr_alisha_dcosta", "name": "Dr. Alisha D’Costa", "hospitalId": "hosp_bluecross", "deptId": "derma" },
+                { "id": "dr_mohit_kapoor", "name": "Dr. Mohit Kapoor", "hospitalId": "hosp_truhealth", "deptId": "peds" },
+                { "id": "dr_jyoti_thakur", "name": "Dr. Jyoti Thakur", "hospitalId": "hosp_truhealth", "deptId": "radio" },
+                { "id": "dr_arvind_joshi", "name": "Dr. Arvind Joshi", "hospitalId": "hosp_truhealth", "deptId": "psych" },
+                { "id": "dr_ritu_agarwal", "name": "Dr. Ritu Agarwal", "hospitalId": "clinic_smilecare", "deptId": "genmed" }
+            ],
+            "staff": [
+                { "id": "staff_anjali_singh", "name": "Nurse Anjali Singh", "hospitalId": "hosp_healing_touch" },
+                { "id": "staff_mohit_gupta", "name": "Receptionist Mohit Gupta", "hospitalId": "hosp_healing_touch" },
+                { "id": "staff_pooja_nair", "name": "Nurse Pooja Nair", "hospitalId": "hosp_sunrise" },
+                { "id": "staff_vivek_malhotra", "name": "Receptionist Vivek Malhotra", "hospitalId": "hosp_sunrise" },
+                { "id": "staff_sonali_mishra", "name": "Nurse Sonali Mishra", "hospitalId": "hosp_green_valley" },
+                { "id": "staff_karan_yadav", "name": "Receptionist Karan Yadav", "hospitalId": "hosp_green_valley" },
+                { "id": "staff_ritu_chauhan", "name": "Nurse Ritu Chauhan", "hospitalId": "hosp_lifeline" },
+                { "id": "staff_amit_tiwari", "name": "Receptionist Amit Tiwari", "hospitalId": "hosp_lifeline" },
+                { "id": "staff_payal_kaur", "name": "Nurse Payal Kaur", "hospitalId": "hosp_harmony" },
+                { "id": "staff_rohit_meena", "name": "Receptionist Rohit Meena", "hospitalId": "hosp_harmony" },
+                { "id": "staff_suresh_yadav", "name": "Receptionist Suresh Yadav", "hospitalId": "clinic_carepoint" },
+                { "id": "staff_harpreet_kaur", "name": "Nurse Harpreet Kaur", "hospitalId": "hosp_nova" },
+                { "id": "staff_ajay_rawat", "name": "Receptionist Ajay Rawat", "hospitalId": "hosp_nova" },
+                { "id": "staff_neelam_singh", "name": "Nurse Neelam Singh", "hospitalId": "hosp_bluecross" },
+                { "id": "staff_dev_kumar", "name": "Receptionist Dev Kumar", "hospitalId": "hosp_bluecross" },
+                { "id": "staff_rekha_sharma", "name": "Nurse Rekha Sharma", "hospitalId": "hosp_truhealth" },
+                { "id": "staff_vikas_chauhan", "name": "Receptionist Vikas Chauhan", "hospitalId": "hosp_truhealth" },
+                { "id": "staff_anil_verma", "name": "Receptionist Anil Verma", "hospitalId": "clinic_smilecare" }
+            ]
+        };
+
+        // --- APP STATE ---
+        let appState = {
+            appointments: [],
+            hospitalState: {
+                "hosp_healing_touch": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_sunrise": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_green_valley": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_lifeline": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_harmony": { currentToken: 0, lastTokenIssued: 0 },
+                "clinic_carepoint": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_nova": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_bluecross": { currentToken: 0, lastTokenIssued: 0 },
+                "hosp_truhealth": { currentToken: 0, lastTokenIssued: 0 },
+                "clinic_smilecare": { currentToken: 0, lastTokenIssued: 0 }
+            }
+        };
+        let currentUser = null, currentHospital = null, currentDoctor = null, currentStaff = null;
+        const DEMO_PASSWORD = "12345";
+        let liveTrackingInterval = null;
+        
+        // --- PAGE MANAGEMENT ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page-container').forEach(p => p.style.display = 'none');
+            const page = document.getElementById(pageId);
+            if (page) {
+                const isFullscreen = page.classList.contains('fullscreen-center');
+                document.getElementById('main-content').classList.toggle('fullscreen-center', isFullscreen);
+                page.style.display = isFullscreen ? 'flex' : 'block';
+            }
+        };
+
+        window.logout = () => {
+            currentUser = currentHospital = currentDoctor = currentStaff = null;
+            clearInterval(liveTrackingInterval);
+            showPage('role-selection-page');
+            document.querySelectorAll('input, select').forEach(el => { if(el.type !== 'button') el.value = ''; });
+        };
+        
+        // --- PATIENT FLOW ---
+        window.loginPatient = () => {
+             const name = document.getElementById('patient-name-input').value;
+             const phone = document.getElementById('patient-phone-input').value;
+             if (!name || !phone) { alert('Please enter name and phone number.'); return; }
+             currentUser = { name, phone };
+             document.getElementById('otp-message').textContent = 'Demo OTP 1234 sent. Logging in...';
+             setTimeout(() => {
+                 document.getElementById('otp-message').textContent = '';
+                 showPage('patient-dashboard-page');
+                 setupPatientDashboard();
+             }, 1500);
+        };
+
+        function setupPatientDashboard() {
+            populateSelectWithOptions('appt-hospital-select', hospitalData.hospitals, 'Select a Hospital');
+            document.getElementById('appt-hospital-select').onchange = (e) => {
+                const hospitalId = e.target.value;
+                const depts = hospitalId ? hospitalData.departments[hospitalId] : [];
+                populateSelectWithOptions('appt-dept-select', depts, 'Select Department', hospitalId);
+                document.getElementById('appt-dept-select').disabled = !hospitalId;
+            };
+            document.getElementById('appt-dept-select').onchange = (e) => {
+                const deptId = e.target.value;
+                const hospitalId = document.getElementById('appt-hospital-select').value;
+                const doctors = deptId ? hospitalData.doctors.filter(d => d.hospitalId === hospitalId && d.deptId === deptId) : [];
+                populateSelectWithOptions('appt-doctor-select', doctors, 'Select Doctor');
+                document.getElementById('appt-doctor-select').disabled = !deptId;
+            };
+            document.getElementById('appt-doctor-select').onchange = (e) => {
+                const show = !!e.target.value;
+                document.getElementById('patient-details-form').classList.toggle('hidden', !show);
+                if(show){
+                    document.getElementById('appt-name').value = currentUser.name;
+                    document.getElementById('appt-phone').value = currentUser.phone;
+                }
+            };
+            renderPatientAppointmentStatus();
+        }
+
+        function renderPatientAppointmentStatus() {
+            const statusView = document.getElementById('appointment-status-view');
+            const myAppointment = appState.appointments.find(a => a.patientPhone === currentUser.phone && a.bookingType === 'Online');
+
+            if (!myAppointment) {
+                statusView.innerHTML = `<p>You have no online appointments.</p>`;
+                clearInterval(liveTrackingInterval);
+                return;
+            }
+
+            const updateStatus = () => {
+                const currentToken = appState.hospitalState[myAppointment.hospitalId].currentToken;
+                const estTime = (myAppointment.tokenNumber - currentToken) * 5; // 5 mins per token
+                statusView.innerHTML = `
+                    <div class="bg-green-100 border border-green-300 p-4 rounded-lg text-left">
+                        <p class="font-semibold text-green-800">Appointment Confirmed!</p>
+                        <p><strong>Your Token:</strong> <span class="text-xl font-bold text-blue-600">${myAppointment.tokenNumber}</span></p>
+                        <p><strong>Current Token Running:</strong> <span class="text-xl font-bold text-red-600">${currentToken}</span></p>
+                        <p><strong>Est. Wait Time:</strong> ~${estTime > 0 ? estTime : 'Your turn!'} minutes</p>
+                        <p><strong>Status:</strong> ${myAppointment.status}</p>
+                    </div>`;
+            };
+            updateStatus();
+            liveTrackingInterval = setInterval(updateStatus, 5000); // Check for updates every 5 seconds
+        }
+
+        window.submitAppointment = () => {
+            const hospitalId = document.getElementById('appt-hospital-select').value;
+            const hospitalState = appState.hospitalState[hospitalId];
+            const newToken = hospitalState.lastTokenIssued + 1;
+            hospitalState.lastTokenIssued = newToken;
+            
+            const appointmentData = {
+                id: `appt_${Date.now()}`,
+                patientName: document.getElementById('appt-name').value, patientAge: document.getElementById('appt-age').value,
+                patientGender: document.getElementById('appt-gender').value, patientPhone: document.getElementById('appt-phone').value,
+                patientAddress: document.getElementById('appt-address').value, hospitalId,
+                deptId: document.getElementById('appt-dept-select').value,
+                doctorId: document.getElementById('appt-doctor-select').value, 
+                bookingType: 'Online', status: 'Booked',
+                tokenNumber: newToken, createdAt: new Date()
+            };
+            
+            appState.appointments.push(appointmentData);
+            alert(`Appointment booked successfully! Your token number is ${newToken}.`);
+            document.getElementById('patient-details-form').classList.add('hidden');
+            renderPatientAppointmentStatus();
+        };
+
+        // --- DOCTOR/STAFF FLOW ---
+        function setupLoginDropdowns() {
+            populateSelectWithOptions('clinical-hospital-select', hospitalData.hospitals.filter(h => h.type === 'Clinical'), 'Select Clinic');
+            populateSelectWithOptions('staff-hospital-select', hospitalData.hospitals.filter(h => h.type === 'Hospital'), 'Select Hospital');
+            populateSelectWithOptions('doctor-hospital-select', hospitalData.hospitals.filter(h => h.type === 'Hospital'), 'Select Hospital');
+
+            document.getElementById('staff-hospital-select').onchange = (e) => {
+                const hospitalId = e.target.value;
+                const staff = hospitalId ? hospitalData.staff.filter(s => s.hospitalId === hospitalId) : [];
+                populateSelectWithOptions('staff-name-select', staff, 'Select Your Name');
+                document.getElementById('staff-name-select').disabled = !hospitalId;
+            };
+            document.getElementById('doctor-hospital-select').onchange = (e) => {
+                const hospitalId = e.target.value;
+                const doctors = hospitalId ? hospitalData.doctors.filter(d => d.hospitalId === hospitalId) : [];
+                populateSelectWithOptions('doctor-doctor-select', doctors, 'Select Your Name');
+                document.getElementById('doctor-doctor-select').disabled = !hospitalId;
+            };
+        }
+        
+        window.loginClinical = () => {
+            const hospitalId = document.getElementById('clinical-hospital-select').value;
+            if(!hospitalId || document.getElementById('clinical-password').value !== DEMO_PASSWORD) { alert('Invalid selection or password.'); return; }
+            currentHospital = hospitalData.hospitals.find(h => h.id === hospitalId);
+            showPage('clinical-dashboard-page');
+            setupClinicalDashboard();
+        };
+        
+        window.loginStaff = () => {
+             const hospitalId = document.getElementById('staff-hospital-select').value;
+             const staffId = document.getElementById('staff-name-select').value;
+             if(!hospitalId || !staffId || document.getElementById('staff-password').value !== DEMO_PASSWORD) { alert('Invalid selection or password.'); return; }
+             currentHospital = hospitalData.hospitals.find(h => h.id === hospitalId);
+             currentStaff = hospitalData.staff.find(s => s.id === staffId);
+             showPage('staff-dashboard-page');
+             setupStaffDashboard();
+        };
+
+        window.loginDoctor = () => {
+            const hospitalId = document.getElementById('doctor-hospital-select').value;
+            const doctorId = document.getElementById('doctor-doctor-select').value;
+             if(!hospitalId || !doctorId || document.getElementById('doctor-password').value !== DEMO_PASSWORD) { alert('Invalid selection or password.'); return; }
+             currentHospital = hospitalData.hospitals.find(h => h.id === hospitalId);
+             currentDoctor = hospitalData.doctors.find(d => d.id === doctorId);
+             showPage('doctor-dashboard-page');
+             setupDoctorDashboard();
+        };
+        
+        function setupClinicalDashboard() {
+            document.getElementById('clinical-dashboard-title').textContent = `${currentHospital.name} - Dashboard`;
+            renderHospitalAppointments('clinical-patient-list', appState.appointments.filter(a => a.hospitalId === currentHospital.id));
+            renderTokenUpdates('clinical-current-token');
+            renderOfflineBookingForm('offline-booking-form-container');
+        }
+
+        function setupStaffDashboard() {
+            document.getElementById('staff-dashboard-title').textContent = `${currentHospital.name} - ${currentStaff.name}`;
+            renderOfflineBookingForm('staff-offline-booking-container');
+        }
+
+        function setupDoctorDashboard() {
+            document.getElementById('doctor-dashboard-title').textContent = `${currentDoctor.name} - Dashboard`;
+            renderHospitalAppointments('doctor-patient-list', appState.appointments.filter(a => a.doctorId === currentDoctor.id));
+            renderTokenUpdates('doctor-current-token');
+        }
+
+        function renderHospitalAppointments(tableId, appointments) {
+            const tableBody = document.getElementById(tableId);
+            if (!appointments || appointments.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center">No appointments found.</td></tr>`; return;
+            }
+            let html = '';
+            appointments.sort((a,b) => (a.tokenNumber || 999) - (b.tokenNumber || 999)).forEach(appt => {
+                html += `
+                    <tr class="border-b">
+                        <td class="p-2 font-bold">${appt.tokenNumber || '--'}</td> <td class="p-2">${appt.patientName}</td>
+                        <td class="p-2">${appt.status}</td> <td class="p-2 ${appt.bookingType === 'Online' ? 'text-green-600 font-semibold' : 'text-slate-500'}">${appt.bookingType}</td>
+                        <td class="p-2 space-x-1">
+                            <button onclick="updateStatus('${appt.id}', 'Done')" class="text-xs bg-green-200 text-green-800 p-1 rounded">Done</button>
+                            <button onclick="updateStatus('${appt.id}', 'Not Came')" class="text-xs bg-red-200 text-red-800 p-1 rounded">Not Came</button>
+                        </td>
+                    </tr>`;
+            });
+            tableBody.innerHTML = html;
+        }
+        
+        function renderTokenUpdates(elementId) {
+            document.getElementById(elementId).textContent = appState.hospitalState[currentHospital.id].currentToken;
+        }
+
+        window.updateTokenNumber = () => {
+            const isClinicalVisible = document.getElementById('clinical-dashboard-page').style.display !== 'none';
+            const newTokenEl = isClinicalVisible ? document.getElementById('clinical-new-token') : document.getElementById('doctor-new-token');
+            if(!newTokenEl || !newTokenEl.value) return;
+            appState.hospitalState[currentHospital.id].currentToken = Number(newTokenEl.value);
+            newTokenEl.value = '';
+            // Re-render relevant views
+            if (isClinicalVisible) setupClinicalDashboard();
+            else setupDoctorDashboard();
+        };
+
+        window.updateStatus = (apptId, status) => {
+             const appointment = appState.appointments.find(a => a.id === apptId);
+             if (appointment) {
+                 appointment.status = status;
+                 // Re-render relevant views
+                if (document.getElementById('clinical-dashboard-page').style.display !== 'none') setupClinicalDashboard();
+                if (document.getElementById('doctor-dashboard-page').style.display !== 'none') setupDoctorDashboard();
+                alert('Status updated.');
+             }
+        };
+
+        function renderOfflineBookingForm(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <h3 class="text-xl font-bold mb-4">Book Offline Appointment</h3>
+                <div class="space-y-4">
+                    <select id="${containerId}-dept-select" class="w-full p-3 border rounded-lg"></select>
+                    <select id="${containerId}-doctor-select" class="w-full p-3 border rounded-lg" disabled></select>
+                </div>
+                <div id="${containerId}-patient-details" class="mt-6 space-y-4 hidden">
+                    <input id="${containerId}-name" type="text" placeholder="Full Name" class="w-full p-3 border rounded-lg">
+                    <input id="${containerId}-age" type="number" placeholder="Age" class="w-full p-3 border rounded-lg">
+                    <select id="${containerId}-gender" class="w-full p-3 border rounded-lg"><option value="">Gender</option><option>Male</option><option>Female</option></select>
+                    <input id="${containerId}-phone" type="tel" placeholder="Phone Number" class="w-full p-3 border rounded-lg">
+                    <input id="${containerId}-address" type="text" placeholder="Address" class="w-full p-3 border rounded-lg">
+                    <button onclick="submitOfflineAppointment('${containerId}')" class="w-full bg-indigo-500 text-white font-bold py-3 rounded-lg">Book Offline</button>
+                </div>`;
+
+            const depts = hospitalData.departments[currentHospital.id];
+            populateSelectWithOptions(`${containerId}-dept-select`, depts, 'Select Department');
+            document.getElementById(`${containerId}-dept-select`).onchange = (e) => {
+                const deptId = e.target.value;
+                const doctors = deptId ? hospitalData.doctors.filter(d => d.hospitalId === currentHospital.id && d.deptId === deptId) : [];
+                populateSelectWithOptions(`${containerId}-doctor-select`, doctors, 'Select Doctor');
+                document.getElementById(`${containerId}-doctor-select`).disabled = !deptId;
+            };
+            document.getElementById(`${containerId}-doctor-select`).onchange = e => document.getElementById(`${containerId}-patient-details`).classList.toggle('hidden', !!e.target.value);
+        }
+
+        window.submitOfflineAppointment = (containerId) => {
+            const appointmentData = {
+                id: `appt_${Date.now()}`,
+                patientName: document.getElementById(`${containerId}-name`).value,
+                patientAge: document.getElementById(`${containerId}-age`).value,
+                patientGender: document.getElementById(`${containerId}-gender`).value,
+                patientPhone: document.getElementById(`${containerId}-phone`).value,
+                patientAddress: document.getElementById(`${containerId}-address`).value,
+                hospitalId: currentHospital.id,
+                deptId: document.getElementById(`${containerId}-dept-select`).value,
+                doctorId: document.getElementById(`${containerId}-doctor-select`).value,
+                bookingType: 'Offline', status: 'Checked In', createdAt: new Date(), tokenNumber: null
+            };
+            appState.appointments.push(appointmentData);
+            alert('Offline appointment booked.');
+            document.querySelectorAll(`#${containerId}-patient-details input, #${containerId}-patient-details select`).forEach(el => el.value = '');
+            if (document.getElementById('clinical-dashboard-page').style.display !== 'none') setupClinicalDashboard();
+        };
+        
+      // --- CHATBOT LOGIC (SMARTER, MULTI-STEP, OFFLINE VERSION) ---
+
+// --- ADVANCED HINGLISH HEALTH CHATBOT ---
+
+// Ailments and responses
+const ailmentResponses = {
+    "fever": {
+        keywords: ["fever", "bukhar", "taap"],
+        followUpQuestion: "Bukhar kab se hai? 👀 Kya aapko sardi, khansi ya body pain bhi hai?",
+        nextState: "AWAITING_DURATION_FEVER",
+        remedy: "👉 Fever ke liye: Paracetamol le sakte ho (dose packet pe likha hota hai). Paani zyada piyo aur rest lo.\n🍲 Diet: Daliya, soup, fruits jaise orange kha sakte ho. Fried aur oily khana avoid karo.\n⚠️ Agar bukhar 3 din se zyada ho ya 102°F se upar ho, turant doctor se milo."
+    },
+    "cold": {
+        keywords: ["cold", "sardi", "nasal", "runny nose"],
+        followUpQuestion: "Sardi kab se hai? 🤧 Saath mein bukhar ya gala dard bhi hai kya?",
+        nextState: "AWAITING_DURATION_COLD",
+        remedy: "👉 Cold ke liye: Steam inhalation karo, garam paani piyo, Vitamin C rich food (orange, amla) lo.\n🍲 Diet: Soup, herbal tea, ginger-honey. Ice-cream aur cold drink avoid karo.\n⚠️ Agar sardi ke sath bukhar ho ya saans lene mein dikkat ho to doctor ko dikhao."
+    },
+    "cough": {
+        keywords: ["cough", "khansi"],
+        followUpQuestion: "Khansi dry hai ya phlegm wali? Kya bukhar bhi hai?",
+        nextState: "AWAITING_DURATION_COUGH",
+        remedy: "👉 Khansi ke liye: Warm paani piyo, ginger-honey lo, aur cough syrup use kar sakte ho.\n🍲 Diet: Haldi wala doodh, tulsi-ginger tea. Thanda khana avoid karo.\n⚠️ Agar khansi 2 hafte se zyada ho ya khoon aaye to doctor se turant milo."
+    },
+    "sore throat": {
+        keywords: ["sore throat", "gala dard"],
+        followUpQuestion: "Gala kitne din se dard kar raha hai? Kya sardi ya bukhar bhi hai?",
+        nextState: "AWAITING_DURATION_SORE_THROAT",
+        remedy: "👉 Sore throat ke liye: Warm salt gargle, lozenges (Strepsils), herbal tea.\n🍲 Diet: Warm soups, honey, soft khana. Thanda aur spicy khana avoid karo.\n⚠️ Agar 5 din se zyada ho ya bukhar ke sath ho, doctor se consult karo."
+    },
+    "acidity": {
+        keywords: ["acidity", "heartburn", "gas"],
+        followUpQuestion: "Acidity kab se ho rahi hai? Kya chest mein burning ya bloating bhi hai?",
+        nextState: "AWAITING_DURATION_ACIDITY",
+        remedy: "👉 Acidity ke liye: Digene/Gelusil le sakte ho. Chhoti chhoti meal lo aur oily food avoid karo.\n🍲 Diet: Banana, coconut water, oats. Avoid spicy, fried food, coffee.\n⚠️ Agar roz acidity hoti hai, doctor ko dikhao."
+    },
+    "stomach pain": {
+        keywords: ["stomach pain", "pet dard"],
+        followUpQuestion: "Pet dard mild hai ya severe? Saath mein vomiting ya diarrhea hai kya?",
+        nextState: "AWAITING_DURATION_STOMACH_PAIN",
+        remedy: "👉 Mild dard ke liye: Warm compress, hydration, light diet.\n🍲 Diet: Khichdi, daliya, banana. Avoid spicy aur oily khana.\n⚠️ Agar severe dard + bukhar/vomiting hai → hospital turant."
+    },
+    "diabetes": {
+        keywords: ["diabetes", "sugar"],
+        followUpQuestion: "Diabetes kitne saal se hai? Kya aap medicine ya insulin pe ho?",
+        nextState: "AWAITING_DURATION_DIABETES",
+        remedy: "👉 Diabetes ke liye: Regular sugar check karo, doctor ki medicine lo, walk karo daily.\n🍲 Diet: Sugar free fruits (guava, papaya), brown rice, dal. Mithai aur cold drinks avoid karo.\n⚠️ Regular follow-up doctor ke saath zaruri hai."
+    },
+    "bp": {
+        keywords: ["bp", "blood pressure", "high bp", "low bp"],
+        followUpQuestion: "BP high hai ya low? Dizziness, headache ya chest pain hai kya?",
+        nextState: "AWAITING_DURATION_BP",
+        remedy: "👉 High BP: Kam namak lo, stress kam karo, medicine regular lo.\n👉 Low BP: Hydration, ORS, chhoti meals.\n🍲 Diet: High BP → avoid fried food, alcohol. Low BP → eat nuts, fruits.\n⚠️ Agar chest pain/dizziness zyada hai → Emergency."
+    },
+    "anxiety": {
+        keywords: ["anxiety", "tension", "stress"],
+        followUpQuestion: "Kya aapko neend ki problem ya heartbeat fast hoti hai?",
+        nextState: "AWAITING_DURATION_ANXIETY",
+        remedy: "👉 Anxiety ke liye: Deep breathing, meditation, thoda walk.\n🍲 Diet: Avoid caffeine, alcohol. Take green tea, nuts.\n⚠️ Agar anxiety attacks frequent hai → psychologist ko dikhao."
+    },
+    "chest pain": {
+        keywords: ["chest pain", "seene me dard"],
+        followUpQuestion: "Chest pain sharp hai ya dull? Kya stress/activity se badhta hai?",
+        nextState: "AWAITING_DURATION_CHEST_PAIN",
+        remedy: "👉 Mild acidity-type pain: Antacid le lo.\n⚠️ Severe chest pain + sweating ya arm me dard → Heart attack risk. Turant emergency call karo!"
+    }
+};
+
+// State tracking
+let chatState = 'NORMAL'; 
+let currentAilment = null;
+
+// Main chatbot logic
+window.sendChatMessage = () => {
+    const chatInput = document.getElementById('chat-input');
+    const chatWindow = document.getElementById('chat-window');
+    const userMessage = chatInput.value.trim();
+    if (!userMessage) return;
+
+    // Show user message
+    const userBubble = document.createElement('div');
+    userBubble.className = 'chat-bubble chat-bubble-user self-end rounded-lg p-3';
+    userBubble.textContent = userMessage;
+    chatWindow.appendChild(userBubble);
+    chatInput.value = '';
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    // Typing indicator
+    const typingIndicator = document.createElement('div');
+    typingIndicator.className = 'chat-bubble chat-bubble-ai self-start rounded-lg p-3';
+    typingIndicator.innerHTML = 'Typing<span class="blinking-cursor">.</span>';
+    chatWindow.appendChild(typingIndicator);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    setTimeout(() => {
+        chatWindow.removeChild(typingIndicator);
+        let aiResponse = "";
+
+        // Handle follow-up
+        if (chatState.startsWith("AWAITING_DURATION")) {
+            aiResponse = ailmentResponses[currentAilment].remedy;
+            chatState = "NORMAL";
+            currentAilment = null;
+        } else {
+            let ailmentFound = false;
+            for (const key in ailmentResponses) {
+                const ailment = ailmentResponses[key];
+                if (ailment.keywords.some(k => userMessage.toLowerCase().includes(k))) {
+                    aiResponse = ailment.followUpQuestion;
+                    chatState = ailment.nextState;
+                    currentAilment = key;
+                    ailmentFound = true;
+                    break;
+                }
+            }
+
+            // Extra facilities
+            if (!ailmentFound) {
+                if (userMessage.toLowerCase().includes("emergency")) {
+                    aiResponse = "🚨 Emergency me turant ambulance call karo (108 India me).";
+                } else if (userMessage.toLowerCase().includes("diet")) {
+                    aiResponse = "🍎 Diet tip: Fruits, vegetables zyada lo. Junk food avoid karo.";
+                } else if (userMessage.toLowerCase().includes("exercise")) {
+                    aiResponse = "🏃 Roz 30 min walk ya yoga immunity boost karta hai.";
+                } else if (userMessage.toLowerCase().includes("sleep")) {
+                    aiResponse = "💤 7-8 ghante ki neend lo. Mobile kam use karo bedtime pe.";
+                } else if (userMessage.toLowerCase().includes("stress")) {
+                    aiResponse = "🧘 Stress kam karne ke liye meditation aur deep breathing karo.";
+                } else {
+                    aiResponse = "Main aapki madad kar sakta hoon fever (bukhar), sardi, khansi, acidity, BP, diabetes, stress aur diet tips me.\n⚠️ Dhyaan rahe: Main doctor nahi hoon, sirf ek guide hoon.";
+                }
+            }
+        }
+
+        // Show AI response
+        const aiBubble = document.createElement('div');
+        aiBubble.className = 'chat-bubble chat-bubble-ai self-start rounded-lg p-3';
+        aiBubble.textContent = aiResponse;
+        chatWindow.appendChild(aiBubble);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    }, 1500);
+};
+
+        // --- HELPERS & INITIALIZATION ---
+        function populateSelectWithOptions(selectId, options, defaultText) {
+            const selectEl = document.getElementById(selectId);
+            selectEl.innerHTML = `<option value="">${defaultText}</option>`;
+            options.forEach(opt => { selectEl.innerHTML += `<option value="${opt.id}">${opt.name}</option>`; });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            showPage('role-selection-page');
+            setupLoginDropdowns();
+            document.getElementById('chat-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendChatMessage(); });
+        });
+    </script>
+</body>
+</html>
+
